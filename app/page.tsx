@@ -6,6 +6,7 @@ import { DevCard } from '@/components/dev-card'
 import { CTASection } from '@/components/cta-section'
 import { buttonVariants } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ASK_ENABLED } from '@/lib/constants'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import type { DevCardProfile, Availability, TechCategory } from '@/types'
@@ -165,7 +166,8 @@ export default async function HomePage() {
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
             Encuentra desarrolladores ecuatorianos, explora sus stacks y
-            conecta con el ecosistema. Potenciado con inteligencia artificial.
+            conecta con el ecosistema.
+            {ASK_ENABLED && ' Potenciado con inteligencia artificial.'}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -274,50 +276,52 @@ export default async function HomePage() {
       </section>
 
       {/* ── Ask AI Preview ────────────────────────────────────────────────── */}
-      <section className="border-b bg-slate-900 py-14">
-        <div className="container mx-auto max-w-6xl px-4">
-          <div className="rounded-2xl border border-slate-700 bg-slate-800/50 p-8 sm:p-10">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
-              <div className="flex-1 space-y-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/20">
-                  <Bot className="h-6 w-6 text-indigo-400" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-white">
-                    Pregúntale a la IA
-                  </h2>
-                  <p className="mt-2 text-slate-400">
-                    Nuestro asistente tiene acceso a los datos reales del
-                    directorio. Hazle preguntas sobre el ecosistema tech
-                    ecuatoriano y obtén respuestas al instante.
-                  </p>
-                </div>
-                <Link
-                  href="/ask"
-                  className={cn(buttonVariants({ size: 'sm' }), 'gap-2 bg-indigo-500 hover:bg-indigo-600 text-white')}
-                >
-                  <Bot className="h-4 w-4" />
-                  Pregúntale a la IA
-                </Link>
-              </div>
-
-              {/* Preguntas de ejemplo */}
-              <div className="flex-1 space-y-2">
-                {SUGGESTED_QUESTIONS.map((q) => (
+      {ASK_ENABLED && (
+        <section className="border-b bg-slate-900 py-14">
+          <div className="container mx-auto max-w-6xl px-4">
+            <div className="rounded-2xl border border-slate-700 bg-slate-800/50 p-8 sm:p-10">
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
+                <div className="flex-1 space-y-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/20">
+                    <Bot className="h-6 w-6 text-indigo-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold tracking-tight text-white">
+                      Pregúntale a la IA
+                    </h2>
+                    <p className="mt-2 text-slate-400">
+                      Nuestro asistente tiene acceso a los datos reales del
+                      directorio. Hazle preguntas sobre el ecosistema tech
+                      ecuatoriano y obtén respuestas al instante.
+                    </p>
+                  </div>
                   <Link
-                    key={q}
-                    href={`/ask?q=${encodeURIComponent(q)}`}
-                    className="group flex items-center justify-between cursor-pointer bg-slate-700/50 hover:bg-indigo-500/20 hover:border-indigo-400 border border-slate-600 text-slate-300 hover:text-indigo-300 transition-all duration-200 rounded-lg px-4 py-3 text-sm"
+                    href="/ask"
+                    className={cn(buttonVariants({ size: 'sm' }), 'gap-2 bg-indigo-500 hover:bg-indigo-600 text-white')}
                   >
-                    <span>&ldquo;{q}&rdquo;</span>
-                    <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <Bot className="h-4 w-4" />
+                    Pregúntale a la IA
                   </Link>
-                ))}
+                </div>
+
+                {/* Preguntas de ejemplo */}
+                <div className="flex-1 space-y-2">
+                  {SUGGESTED_QUESTIONS.map((q) => (
+                    <Link
+                      key={q}
+                      href={`/ask?q=${encodeURIComponent(q)}`}
+                      className="group flex items-center justify-between cursor-pointer bg-slate-700/50 hover:bg-indigo-500/20 hover:border-indigo-400 border border-slate-600 text-slate-300 hover:text-indigo-300 transition-all duration-200 rounded-lg px-4 py-3 text-sm"
+                    >
+                      <span>&ldquo;{q}&rdquo;</span>
+                      <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── Feedback nudge ───────────────────────────────────────────────── */}
       <div className="border-b py-6 text-center">

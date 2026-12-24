@@ -161,6 +161,7 @@ Sigue las convenciones de /docs/CONVENTIONS.md
 - Zod: `.optional()` + `defaultValues` en useForm, nunca `.default('')`
 - Rutas en inglés: `/register`, `/sign-in`, `/sign-up`
 - Streaming con `ReadableStream` nativo en `/api/ask`
+- El chat está apagado por defecto: `ASK_ENABLED` en `lib/constants.ts` (ver `STACK.md`)
 - `useSearchParams()` siempre dentro de `<Suspense>` boundary
 - `min-h-screen` bajo Nav genera doble scroll — usar `flex-1` con `flex flex-col` en body
 - `not-found.tsx` en raíz de `app/` captura todos los `notFound()` del proyecto

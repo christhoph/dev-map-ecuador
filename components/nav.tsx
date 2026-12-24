@@ -7,12 +7,13 @@ import { useAuth, UserButton } from '@clerk/nextjs'
 import { Menu, X } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
+import { ASK_ENABLED } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useProfileLink } from '@/hooks/use-profile-link'
 
 const NAV_LINKS = [
   { href: '/devs', label: 'Directorio' },
-  { href: '/ask', label: 'Pregunta a la IA' },
+  ...(ASK_ENABLED ? [{ href: '/ask', label: 'Pregunta a la IA' }] : []),
 ]
 
 export function Nav() {

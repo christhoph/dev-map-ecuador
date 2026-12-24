@@ -5,6 +5,7 @@ import { geminiFlash } from '@/lib/gemini'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/rate-limit'
 import {
+  ASK_ENABLED,
   ASK_LIMIT_PER_DAY,
   ASK_LIMIT_PER_MINUTE,
   MAX_QUESTION_CHARS,
@@ -113,6 +114,10 @@ ${devDetails}`
 // ─── POST /api/ask ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  if (!ASK_ENABLED) {
+    return Response.json({ error: 'El chat no está disponible por ahora.' }, { status: 503 })
+  }
+
   try {
   // Verificar autenticación
   const { userId } = await auth()

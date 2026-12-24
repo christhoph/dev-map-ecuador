@@ -129,11 +129,18 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 
 # Google Gemini
+NEXT_PUBLIC_ASK_ENABLED=false
 GEMINI_API_KEY=
 
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+El chat con IA está apagado salvo que `NEXT_PUBLIC_ASK_ENABLED` sea exactamente `true`. Para reactivarlo:
+
+1. Configurar un tope de gasto en Google para la clave.
+2. Poner `NEXT_PUBLIC_ASK_ENABLED=true` y una `GEMINI_API_KEY` válida.
+3. Hacer redeploy: la variable se fija en el build.
 
 ---
 

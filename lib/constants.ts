@@ -16,6 +16,9 @@ export const CITIES_ECUADOR = [
   'Otra',
 ] as const
 
+// Chat con IA: apagado por defecto. Se fija en el build, así que cambiarlo exige redeploy.
+export const ASK_ENABLED = process.env.NEXT_PUBLIC_ASK_ENABLED === 'true'
+
 export const AVAILABILITY_LABELS: Record<Availability, string> = {
   empleado: 'Empleado',
   freelance: 'Freelance',

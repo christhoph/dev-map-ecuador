@@ -25,7 +25,7 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 
 3. **Últimos perfiles** (grid de 6 dev cards recientes)
 
-4. **Ask AI preview**
+4. **Ask AI preview** (solo con el chat activo; apagado, tampoco se muestra "Potenciado con inteligencia artificial." en el hero)
    - Sección que muestra el `/ask` como feature destacado
    - Ejemplos de preguntas: "¿Cuántos devs React hay en Quito?" / "¿Qué stack dominan los devs de Guayaquil?"
    - CTA: "Pregúntale a la IA" → `/ask`
@@ -157,6 +157,8 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 **Objetivo:** El wow factor. Un chat donde la IA responde preguntas sobre el ecosistema tech ecuatoriano usando los perfiles reales registrados.
 
 **Tipo de render:** Client Component con llamada al API Route `/api/ask`
+
+**Chat apagado** (`NEXT_PUBLIC_ASK_ENABLED` distinto de `true`, por defecto): la página muestra un aviso estático "El chat no está disponible por ahora" con enlace a `/devs` y lleva `noindex`; `/api/ask` responde 503 y la navegación no enlaza a `/ask`. Lo que sigue describe el chat activo.
 
 **UI:**
 - Interfaz de chat simple: historial de mensajes arriba, input abajo

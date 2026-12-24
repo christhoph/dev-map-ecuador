@@ -3,10 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { ASK_ENABLED } from '@/lib/constants'
+
 export function Footer() {
   const pathname = usePathname()
 
-  if (pathname === '/ask') return null
+  // Con el chat activo, /ask ocupa toda la altura y no lleva footer
+  if (ASK_ENABLED && pathname === '/ask') return null
 
   return (
     <footer className="border-t bg-neutral-50 py-4 text-center text-xs text-neutral-500">

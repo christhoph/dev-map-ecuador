@@ -5,6 +5,7 @@ import { esMX } from '@clerk/localizations'
 import { Toaster } from '@/components/ui/sonner'
 import { Nav } from '@/components/nav'
 import { Footer } from '@/components/footer'
+import { ASK_ENABLED } from '@/lib/constants'
 import './globals.css'
 
 const inter = Inter({
@@ -14,8 +15,9 @@ const inter = Inter({
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://dev-map-ecuador.vercel.app'
 
-const OG_DESCRIPTION =
-  'Encuentra desarrolladores ecuatorianos, explora sus stacks y conecta con el ecosistema. Potenciado con IA.'
+const OG_DESCRIPTION = `Encuentra desarrolladores ecuatorianos, explora sus stacks y conecta con el ecosistema.${
+  ASK_ENABLED ? ' Potenciado con IA.' : ''
+}`
 
 export const metadata: Metadata = {
   title: {
