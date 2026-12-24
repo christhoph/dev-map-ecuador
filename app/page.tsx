@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Bot, MapPin, Users, Zap, TrendingUp, ArrowRight, Bug, Link2 } from 'lucide-react'
-import { auth } from '@clerk/nextjs/server'
 
 import { DevCard } from '@/components/dev-card'
 import { CTASection } from '@/components/cta-section'
@@ -11,8 +10,8 @@ import { createServiceRoleClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import type { DevCardProfile, Availability, TechCategory } from '@/types'
 
-// La landing usa Supabase en runtime
-export const dynamic = 'force-dynamic'
+// ISR: se regenera cada hora y al guardar un perfil (revalidatePath)
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'DevMap Ecuador — Directorio del talento tech ecuatoriano',
@@ -58,57 +57,57 @@ const SUGGESTED_QUESTIONS = [
 export default async function HomePage() {
   const supabase = createServiceRoleClient()
 
-  let userId: string | null = null
-  try {
-    const session = await auth()
-    userId = session.userId
-  } catch {
-    // treat as unauthenticated
+  const [profilesResult, totalResult, citiesResult, techStatsResult, availableResult] =
+    await Promise.all([
+      // Últimos 6 perfiles públicos
+      supabase
+        .from('profiles')
+        .select(
+          `
+          id, username, full_name, avatar_url, city,
+          years_experience, availability, created_at,
+          profile_technologies(technologies(id, name, category))
+        `
+        )
+        .eq('is_public', true)
+        .order('created_at', { ascending: false })
+        .limit(6),
+      // Total de devs (count exacto: no se trunca con el límite de filas)
+      supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_public', true),
+      // Ciudades de los perfiles públicos
+      supabase.from('profiles').select('city').eq('is_public', true),
+      // Tecnologías usadas
+      supabase.from('profile_technologies').select('technology_id, technologies(name)'),
+      // Devs disponibles (buscando_empleo + abierto_oportunidades + freelance)
+      supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_public', true)
+        .in('availability', ['buscando_empleo', 'abierto_oportunidades', 'freelance']),
+    ])
+
+  // Con ISR, ignorar un error dejaría cacheada una landing vacía
+  if (
+    profilesResult.error ||
+    totalResult.error ||
+    citiesResult.error ||
+    techStatsResult.error ||
+    availableResult.error
+  ) {
+    throw new Error('No se pudieron cargar los datos de la landing')
   }
 
-  let ctaProfile: { username: string } | null = null
-  if (userId) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('username')
-      .eq('clerk_user_id', userId)
-      .single()
-    ctaProfile = data
-  }
+  const rawProfiles = profilesResult.data
+  const totalDevs = totalResult.count
+  const rawTechStats = techStatsResult.data
+  const availableDevs = availableResult.count
 
-  // Últimos 6 perfiles públicos
-  const { data: rawProfiles } = await supabase
-    .from('profiles')
-    .select(
-      `
-      id, username, full_name, avatar_url, city,
-      years_experience, availability, created_at,
-      profile_technologies(technologies(id, name, category))
-    `
-    )
-    .eq('is_public', true)
-    .order('created_at', { ascending: false })
-    .limit(6)
-
-  // Stats: total devs + ciudades únicas
-  const { count: totalDevs } = await supabase
-    .from('profiles')
-    .select('id', { count: 'exact', head: true })
-    .eq('is_public', true)
-
-  // Ciudades únicas (usamos los perfiles ya cargados + query separada para el total)
-  const { data: allCities } = await supabase
-    .from('profiles')
-    .select('city')
-    .eq('is_public', true)
-
-  const uniqueCities = new Set((allCities ?? []).map((p) => p.city)).size
+  const uniqueCities = new Set((citiesResult.data ?? []).map((p) => p.city)).size
 
   // Top 3 tecnologías más usadas
-  const { data: rawTechStats } = await supabase
-    .from('profile_technologies')
-    .select('technology_id, technologies(name)')
-
   const techCount: Record<string, { name: string; count: number }> = {}
   for (const pt of (rawTechStats ?? []) as unknown as RawTechStatRow[]) {
     if (!pt.technologies?.name) continue
@@ -121,13 +120,6 @@ export default async function HomePage() {
   const topTechs = Object.values(techCount)
     .sort((a, b) => b.count - a.count)
     .slice(0, 3)
-
-  // % devs disponibles (buscando_empleo + abierto_oportunidades + freelance)
-  const { count: availableDevs } = await supabase
-    .from('profiles')
-    .select('id', { count: 'exact', head: true })
-    .eq('is_public', true)
-    .in('availability', ['buscando_empleo', 'abierto_oportunidades', 'freelance'])
 
   const availablePercent =
     totalDevs && totalDevs > 0
@@ -341,7 +333,7 @@ export default async function HomePage() {
       </div>
 
       {/* ── CTA final ────────────────────────────────────────────────────── */}
-      <CTASection profile={ctaProfile} isAuthenticated={!!userId} />
+      <CTASection />
     </main>
   )
 }

@@ -38,6 +38,17 @@
 
 ---
 
+## Estrategia de caché
+
+- **ISR (`revalidate = 3600`):** `/` y `/devs`. Muestran los mismos datos a todos los visitantes, así que se sirven desde caché en lugar de consultar Supabase en cada visita.
+- **Revalidación bajo demanda:** `saveProfile` llama `revalidatePath` para `/`, `/devs` y el perfil guardado.
+- **Errores:** si una consulta falla, la página lanza un error en vez de renderizar datos vacíos. En la revalidación por tiempo, Next.js conserva la última versión buena.
+- **Datos por usuario:** el CTA de la landing se resuelve en el cliente; el HTML cacheado contiene la variante anónima.
+- **Dinámico:** `/devs/[username]` usa `auth()` y se renderiza en cada visita.
+- **Build:** `/` y `/devs` se pre-renderizan, por lo que `npm run build` requiere las variables de entorno de Supabase.
+
+---
+
 ## Estructura de carpetas del proyecto
 
 ```

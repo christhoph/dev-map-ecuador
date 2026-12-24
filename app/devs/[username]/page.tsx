@@ -1,4 +1,4 @@
-import type { ElementType } from 'react'
+import { cache, type ElementType } from 'react'
 import { notFound } from 'next/navigation'
 import { auth } from '@clerk/nextjs/server'
 import Link from 'next/link'
@@ -95,17 +95,42 @@ const CATEGORY_ICONS: Record<TechCategory, ElementType> = {
   Other: Code2,
 }
 
+// ─── Datos ────────────────────────────────────────────────────────────────────
+
+// cache() comparte la consulta entre generateMetadata y la página
+const getProfile = cache(async (username: string) => {
+  const supabase = createServiceRoleClient()
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(
+      `
+      id, username, full_name, avatar_url, city, bio,
+      years_experience, availability, github_url, linkedin_url,
+      portfolio_url, is_public, created_at, clerk_user_id,
+      profile_technologies(
+        technologies(id, name, category)
+      ),
+      projects(id, name, description, url),
+      work_experience(id, company, role, start_date, end_date, is_current, description)
+    `
+    )
+    .eq('username', username)
+    .maybeSingle()
+
+  // Un fallo de consulta no es un 404
+  if (error) {
+    throw new Error('No se pudo cargar el perfil')
+  }
+
+  return data
+})
+
 // ─── generateMetadata ─────────────────────────────────────────────────────────
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params
-  const supabase = createServiceRoleClient()
-
-  const { data } = await supabase
-    .from('profiles')
-    .select('full_name, bio, avatar_url, city, availability, profile_technologies(technologies(name))')
-    .eq('username', username)
-    .maybeSingle()
+  const data = await getProfile(username)
 
   if (!data) {
     return { title: 'Perfil no encontrado' }
@@ -144,25 +169,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function DevProfilePage({ params }: PageProps) {
   const { username } = await params
-  const { userId } = await auth()
-  const supabase = createServiceRoleClient()
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select(
-      `
-      id, username, full_name, avatar_url, city, bio,
-      years_experience, availability, github_url, linkedin_url,
-      portfolio_url, is_public, created_at, clerk_user_id,
-      profile_technologies(
-        technologies(id, name, category)
-      ),
-      projects(id, name, description, url),
-      work_experience(id, company, role, start_date, end_date, is_current, description)
-    `
-    )
-    .eq('username', username)
-    .maybeSingle()
+  const [{ userId }, profile] = await Promise.all([auth(), getProfile(username)])
 
   if (!profile) {
     notFound()

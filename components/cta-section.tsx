@@ -1,15 +1,18 @@
+'use client'
+
 import Link from 'next/link'
+import { useAuth } from '@clerk/nextjs'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ShareButton } from '@/components/share-button'
+import { useProfileLink } from '@/hooks/use-profile-link'
 
-interface CTASectionProps {
-  profile: { username: string } | null
-  isAuthenticated: boolean
-}
+export function CTASection() {
+  const { isLoaded, isSignedIn } = useAuth()
+  const { username, isLoading, hasError } = useProfileLink()
 
-export function CTASection({ profile, isAuthenticated }: CTASectionProps) {
-  if (profile) {
+  // La variante anónima (la del HTML cacheado) cubre también carga y errores
+  if (isSignedIn && username) {
     return (
       <section className="bg-indigo-600 py-20">
         <div className="container mx-auto max-w-6xl px-4 text-center">
@@ -22,19 +25,19 @@ export function CTASection({ profile, isAuthenticated }: CTASectionProps) {
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href={`/devs/${profile.username}`}
+              href={`/devs/${username}`}
               className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
             >
               Ver mi perfil
             </Link>
-            <ShareButton username={profile.username} />
+            <ShareButton username={username} />
           </div>
         </div>
       </section>
     )
   }
 
-  if (isAuthenticated) {
+  if (isLoaded && isSignedIn && !isLoading && !hasError) {
     return (
       <section className="bg-indigo-600 py-20">
         <div className="container mx-auto max-w-6xl px-4 text-center">

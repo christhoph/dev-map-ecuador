@@ -8,7 +8,7 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 
 **Objetivo:** Primera impresión. Explicar qué es DevMap Ecuador, mostrar que hay actividad real y llevar al usuario a registrarse o explorar el directorio.
 
-**Tipo de render:** Server Component (SSR) — datos frescos en cada visita
+**Tipo de render:** Server Component con ISR (`revalidate = 3600`), revalidado además al guardar un perfil
 
 **Secciones:**
 
@@ -33,6 +33,7 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 5. **CTA final**
    - "¿Eres dev ecuatoriano? Súmate al mapa"
    - Botón → `/register`
+   - Se resuelve en el cliente: con sesión muestra "Ver mi perfil" y compartir, o "Completar mi perfil" si aún no tiene perfil
 
 ---
 
@@ -40,7 +41,7 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 
 **Objetivo:** Explorar todos los perfiles públicos con filtros.
 
-**Tipo de render:** Client Component con datos iniciales desde servidor (SSR + client filtering)
+**Tipo de render:** Client Component con datos iniciales desde servidor (ISR con `revalidate = 3600` + filtrado en cliente)
 
 **Filtros disponibles:**
 - Ciudad (select con ciudades de Ecuador)

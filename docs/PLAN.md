@@ -108,7 +108,7 @@ Los pasos son secuenciales pero no están atados a días. Puedes completar vario
 
 ### Paso 9 — Directorio con filtros (`/devs`)
 - [x] Construir `dev-filters.tsx` (ciudad, tecnología, disponibilidad)
-- [x] Página `/devs` con datos iniciales desde servidor (SSR)
+- [x] Página `/devs` con datos iniciales desde servidor (ISR)
 - [x] Filtrado en cliente sin recargar página
 - [x] Estado vacío con mensaje amigable
 - [x] Diseño responsive mobile-first
@@ -298,8 +298,8 @@ Todas las rutas de la app deben estar en inglés: `/register` (no `/registro`), 
 
 ### BLOQUE 3
 
-**`export const dynamic = 'force-dynamic'` en páginas con Supabase sin segmentos dinámicos**
-Next.js intenta pre-renderizar las páginas estáticas (sin `[params]`) en build time. Si la página usa Supabase (que requiere env vars en runtime), el build falla con `"URL and Key are required"`. Solución: agregar `export const dynamic = 'force-dynamic'` en la página.
+**ISR en páginas con Supabase sin segmentos dinámicos**
+Next.js pre-renderiza las páginas estáticas (sin `[params]`) en build time, así que el build requiere las variables de Supabase (sin ellas falla con `"URL and Key are required"`). `/` y `/devs` usan `export const revalidate = 3600`, no `force-dynamic`. Ver "Estrategia de caché" en `STACK.md`.
 
 **Base UI Select `onValueChange` tipado como `(value: string | null) => void`**
 La prop `onValueChange` del Select de Base UI puede pasar `null`. Al usarla con `useState<string>`, añadir fallback:

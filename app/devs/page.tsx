@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 
 import { DevFilters } from '@/components/dev-filters'
-
-// La página usa Supabase en runtime — no pre-renderizar en build
-export const dynamic = 'force-dynamic'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import type { DevCardProfile, Technology, TechCategory, Availability } from '@/types'
+
+// ISR: se regenera cada hora y al guardar un perfil (revalidatePath)
+export const revalidate = 3600
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
@@ -46,26 +46,32 @@ interface RawTechRow {
 export default async function DevsPage() {
   const supabase = createServiceRoleClient()
 
-  // Obtener todos los perfiles públicos con sus tecnologías
-  const { data: rawProfiles } = await supabase
-    .from('profiles')
-    .select(
+  const [profilesResult, techsResult] = await Promise.all([
+    // Todos los perfiles públicos con sus tecnologías
+    supabase
+      .from('profiles')
+      .select(
+        `
+        id, username, full_name, avatar_url, city,
+        years_experience, availability, created_at,
+        profile_technologies(
+          technologies(id, name, category)
+        )
       `
-      id, username, full_name, avatar_url, city,
-      years_experience, availability, created_at,
-      profile_technologies(
-        technologies(id, name, category)
       )
-    `
-    )
-    .eq('is_public', true)
-    .order('created_at', { ascending: false })
+      .eq('is_public', true)
+      .order('created_at', { ascending: false }),
+    // Catálogo completo de tecnologías para el filtro
+    supabase.from('technologies').select('id, name, category').order('name'),
+  ])
 
-  // Obtener el catálogo completo de tecnologías para el filtro
-  const { data: rawTechs } = await supabase
-    .from('technologies')
-    .select('id, name, category')
-    .order('name')
+  // Con ISR, ignorar un error dejaría cacheado un directorio vacío
+  if (profilesResult.error || techsResult.error) {
+    throw new Error('No se pudieron cargar los datos del directorio')
+  }
+
+  const rawProfiles = profilesResult.data
+  const rawTechs = techsResult.data
 
   // Transformar datos crudos → DevCardProfile[]
   const profiles: DevCardProfile[] = (
