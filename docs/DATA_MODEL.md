@@ -278,6 +278,85 @@ CREATE POLICY "Usuario gestiona sus proyectos"
 
 ---
 
+## Permisos por columna en `profiles`
+
+RLS filtra filas, no columnas: con la anon key se podía leer `email`. Por eso los roles `anon` y `authenticated` solo tienen `SELECT` sobre `id`, `username`, `clerk_user_id` e `is_public`:
+
+```sql
+REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+GRANT SELECT (id, username, clerk_user_id, is_public)
+  ON TABLE public.profiles TO anon, authenticated;
+```
+
+El resto de columnas se lee en el servidor con `SUPABASE_SERVICE_ROLE_KEY`.
+
+---
+
+## `rate_limits`
+
+Contadores de ventana fija para limitar peticiones. Solo accede el servidor (service role). Ejecutar a mano en el SQL Editor de Supabase; el script se puede repetir.
+
+```sql
+create table if not exists public.rate_limits (
+  key text not null,
+  window_start timestamptz not null,
+  count int not null default 0,
+  primary key (key, window_start)
+);
+
+create index if not exists rate_limits_window_start_idx
+  on public.rate_limits (window_start);
+
+-- RLS sin políticas: nadie accede salvo service_role
+alter table public.rate_limits enable row level security;
+
+revoke all on table public.rate_limits from public, anon, authenticated;
+grant select, insert, update, delete on table public.rate_limits to service_role;
+
+create or replace function public.check_rate_limit(
+  p_key text,
+  p_limit int,
+  p_window_seconds int
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_window_start timestamptz;
+  v_count int;
+begin
+  -- Inicio de la ventana actual, alineado con el epoch (UTC)
+  v_window_start := pg_catalog.to_timestamp(
+    pg_catalog.floor(extract(epoch from pg_catalog.now()) / p_window_seconds)
+    * p_window_seconds
+  );
+
+  -- Incremento atómico
+  insert into public.rate_limits as r (key, window_start, count)
+  values (p_key, v_window_start, 1)
+  on conflict (key, window_start) do update set count = r.count + 1
+  returning r.count into v_count;
+
+  -- Limpieza de ventanas antiguas
+  delete from public.rate_limits
+  where window_start < pg_catalog.now() - interval '2 days';
+
+  return v_count <= p_limit;
+end;
+$$;
+
+revoke execute on function public.check_rate_limit(text, int, int)
+  from public, anon, authenticated;
+grant execute on function public.check_rate_limit(text, int, int)
+  to service_role;
+```
+
+La ventana diaria se reinicia a las 00:00 UTC (19:00 en Ecuador).
+
+---
+
 ## Queries más usadas
 
 ### Obtener todos los perfiles para el directorio

@@ -136,6 +136,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Perfil no encontrado' }
   }
 
+  // Perfil oculto: sin datos del perfil en los metadatos
+  if (!data.is_public) {
+    return { title: 'Perfil no disponible', robots: { index: false } }
+  }
+
   const firstTech = (data.profile_technologies as unknown as { technologies: { name: string } | null }[])?.[0]?.technologies?.name
   const availabilityLabel = AVAILABILITY_LABELS[data.availability as Availability] ?? String(data.availability)
   const description =

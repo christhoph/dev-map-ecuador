@@ -3,6 +3,12 @@ import { auth } from '@clerk/nextjs/server'
 
 import { geminiFlash } from '@/lib/gemini'
 import { createServiceRoleClient } from '@/lib/supabase/server'
+import { checkRateLimit } from '@/lib/rate-limit'
+import {
+  ASK_LIMIT_PER_DAY,
+  ASK_LIMIT_PER_MINUTE,
+  MAX_QUESTION_CHARS,
+} from '@/lib/constants'
 
 // ─── Tipos para datos crudos de Supabase ──────────────────────────────────────
 
@@ -111,20 +117,63 @@ export async function POST(req: NextRequest) {
   // Verificar autenticación
   const { userId } = await auth()
   if (!userId) {
-    return Response.json({ error: 'No autorizado' }, { status: 401 })
+    return Response.json(
+      { error: 'Inicia sesión para preguntarle a la IA.' },
+      { status: 401 }
+    )
   }
 
   // Leer el body
-  let question: string
+  let body: unknown
   try {
-    const body = await req.json()
-    question = (body.question ?? '').trim()
+    body = await req.json()
   } catch {
     return Response.json({ error: 'Body inválido' }, { status: 400 })
   }
 
+  const rawQuestion =
+    typeof body === 'object' && body !== null && 'question' in body ? body.question : ''
+
+  if (typeof rawQuestion !== 'string') {
+    return Response.json({ error: 'La pregunta debe ser texto' }, { status: 400 })
+  }
+
+  const question = rawQuestion.trim()
+
   if (!question) {
     return Response.json({ error: 'La pregunta es requerida' }, { status: 400 })
+  }
+
+  if (question.length > MAX_QUESTION_CHARS) {
+    return Response.json(
+      { error: `La pregunta admite máximo ${MAX_QUESTION_CHARS} caracteres` },
+      { status: 400 }
+    )
+  }
+
+  // Límite por usuario: primero por minuto, para no gastar la cuota diaria en rechazos
+  const perMinute = await checkRateLimit({
+    key: `ask:minute:${userId}`,
+    limit: ASK_LIMIT_PER_MINUTE,
+    windowSeconds: 60,
+  })
+  if (!perMinute.allowed) {
+    return Response.json(
+      { error: 'Vas muy rápido. Espera un momento antes de volver a preguntar.' },
+      { status: 429, headers: { 'Retry-After': String(perMinute.retryAfter) } }
+    )
+  }
+
+  const perDay = await checkRateLimit({
+    key: `ask:day:${userId}`,
+    limit: ASK_LIMIT_PER_DAY,
+    windowSeconds: 86400,
+  })
+  if (!perDay.allowed) {
+    return Response.json(
+      { error: 'Alcanzaste el límite diario de preguntas. Vuelve mañana.' },
+      { status: 429, headers: { 'Retry-After': String(perDay.retryAfter) } }
+    )
   }
 
   // Construir contexto desde Supabase

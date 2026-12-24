@@ -49,6 +49,17 @@
 
 ---
 
+## Seguridad
+
+- **Autorización:** se comprueba con `auth()` en cada recurso, no en `proxy.ts`.
+- **Validación compartida:** `lib/schemas/profile.ts` se usa en el formulario y en `saveProfile`, que solo guarda los datos ya parseados.
+- **Límites de peticiones:** `lib/rate-limit.ts` llama a la función `check_rate_limit` de Supabase (ver `DATA_MODEL.md`). `/api/ask` por usuario y `/api/feedback` por IP (guardada como HMAC). Los valores están en `lib/constants.ts`.
+- **Fail-open:** si la función falla o aún no existe, la petición se permite y el error queda en los logs.
+- **Cabeceras:** definidas en `next.config.ts` (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y una CSP sin `script-src` ni `connect-src`).
+- **Solo servidor:** `lib/supabase/server.ts`, `lib/gemini.ts` y `lib/rate-limit.ts` importan `server-only`.
+
+---
+
 ## Estructura de carpetas del proyecto
 
 ```
@@ -94,7 +105,7 @@ devmap-ecuador/
 ├── docs/                       ← Esta carpeta de .md
 ├── .env.local                  ← Variables locales (en .gitignore)
 ├── .env.example                ← Template de variables (en repo)
-└── proxy.ts                ← Protección de rutas con Clerk (Next.js 16)
+└── proxy.ts                ← Contexto de sesión de Clerk (Next.js 16)
 ```
 
 ---

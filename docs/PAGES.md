@@ -67,11 +67,11 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 
 **Objetivo:** Página pública del dev. URL compartible.
 
-**Tipo de render:** SSR con `generateMetadata` para SEO y Open Graph
+**Tipo de render:** SSR con `generateMetadata` para SEO y Open Graph. Los perfiles ocultos usan metadatos genéricos sin datos del perfil y `noindex`
 
 **Comportamiento:**
 - Si el username no existe: 404
-- Si `is_public = false`: mensaje "Este perfil no está disponible"
+- Si `is_public = false`: mensaje "Perfil no disponible"
 
 **Secciones:**
 
@@ -104,7 +104,7 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 
 **Objetivo:** Crear o editar el perfil del dev autenticado.
 
-**Tipo de render:** Client Component con protección de ruta (Clerk proxy.ts)
+**Tipo de render:** Server Component (comprueba la sesión con `auth()`) con el formulario como Client Component
 
 **Acceso:** Solo usuarios autenticados. Si no está logueado, redirige a `/sign-in`
 
@@ -181,6 +181,8 @@ Cada página describe su objetivo, datos que necesita, componentes principales y
 5. Retorna la respuesta en streaming
 ```
 
+Requiere sesión (401 sin ella). La pregunta admite máximo 500 caracteres y cada usuario tiene un límite de 5 preguntas por minuto y 30 por día (429 con `Retry-After`).
+
 **System prompt base para Claude:**
 ```
 Eres el asistente de DevMap Ecuador, un directorio del talento tech ecuatoriano.
@@ -220,7 +222,7 @@ DATOS ACTUALES DEL ECOSISTEMA:
    - Email de contacto: opcional (validado como email válido)
    - Estado de éxito inline: reemplaza el formulario, no usa toast
 
-**API:** `POST /api/feedback` — valida con zod, inserta en tabla `feedback` de Supabase con service role key
+**API:** `POST /api/feedback` — valida con zod, limita a 5 envíos por hora por IP (429 con `Retry-After`) e inserta en tabla `feedback` de Supabase con service role key
 
 ---
 
@@ -232,12 +234,14 @@ Después del login exitoso → redirige a `/register` para completar perfil.
 
 ---
 
-## Rutas protegidas (middleware.ts)
+## Rutas protegidas
 
-```typescript
-// Solo /register requiere autenticación
-// Todo lo demás es público
-export const config = {
-  matcher: ['/register', '/api/ask']
-}
-```
+`proxy.ts` ejecuta `clerkMiddleware()` sin proteger rutas. Cada recurso comprueba la sesión con `auth()`:
+
+| Recurso | Sin sesión |
+|---|---|
+| `/register` | Redirige a `/sign-in` |
+| `/api/ask` | Responde 401 |
+| `saveProfile` (server action) | Devuelve error "No autenticado" |
+
+Todo lo demás es público.

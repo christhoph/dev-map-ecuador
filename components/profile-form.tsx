@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Plus, Trash2, Loader2, Info } from 'lucide-react'
@@ -34,8 +33,8 @@ import {
   MAX_PROJECT_DESC_CHARS,
   MAX_WORK_EXP_DESC_CHARS,
   MIN_USERNAME_LENGTH,
-  MAX_USERNAME_LENGTH,
 } from '@/lib/constants'
+import { profileSchema, type ProfileFormData } from '@/lib/schemas/profile'
 import { cn } from '@/lib/utils'
 import type { Technology, TechCategory, Availability } from '@/types'
 
@@ -79,70 +78,6 @@ interface ProfileFormProps {
   initialProfile?: InitialProfile | null
   suggestedUsername?: string
 }
-
-// ─── Schema de validación ─────────────────────────────────────────────────────
-
-const urlOrEmpty = z.union([z.string().url('Debe ser una URL válida'), z.literal('')])
-
-const projectSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(1, 'Nombre requerido'),
-  description: z
-    .string()
-    .max(MAX_PROJECT_DESC_CHARS, `Máximo ${MAX_PROJECT_DESC_CHARS} caracteres`)
-    .optional(),
-  url: urlOrEmpty.optional(),
-})
-
-const workExperienceSchema = z
-  .object({
-    id: z.string().optional(),
-    company: z.string().min(1, 'Empresa requerida'),
-    role: z.string().min(1, 'Rol requerido'),
-    is_current: z.boolean(),
-    start_date: z.string().min(1, 'Fecha de inicio requerida'),
-    end_date: z.string().optional(),
-    description: z
-      .string()
-      .max(MAX_WORK_EXP_DESC_CHARS, `Máximo ${MAX_WORK_EXP_DESC_CHARS} caracteres`)
-      .optional(),
-  })
-  .superRefine((val, ctx) => {
-    if (!val.is_current && val.end_date && val.start_date && val.end_date <= val.start_date) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'La fecha fin debe ser posterior a la fecha de inicio',
-        path: ['end_date'],
-      })
-    }
-  })
-
-const profileSchema = z.object({
-  username: z
-    .string()
-    .min(MIN_USERNAME_LENGTH, `Mínimo ${MIN_USERNAME_LENGTH} caracteres`)
-    .max(MAX_USERNAME_LENGTH, `Máximo ${MAX_USERNAME_LENGTH} caracteres`)
-    .regex(/^[a-z0-9-]+$/, 'Solo letras minúsculas, números y guiones'),
-  full_name: z.string().min(2, 'Nombre requerido'),
-  city: z.string().min(1, 'Ciudad requerida'),
-  bio: z.string().max(MAX_BIO_CHARS, `Máximo ${MAX_BIO_CHARS} caracteres`).optional(),
-  years_experience: z.number().min(0, 'Mínimo 0').max(40, 'Máximo 40').optional(),
-  availability: z.enum([
-    'empleado',
-    'freelance',
-    'buscando_empleo',
-    'abierto_oportunidades',
-  ] as const),
-  github_url: urlOrEmpty.optional(),
-  linkedin_url: urlOrEmpty.optional(),
-  portfolio_url: urlOrEmpty.optional(),
-  avatar_url: urlOrEmpty.optional(),
-  technologies: z.array(z.string()).min(1, 'Selecciona al menos una tecnología'),
-  projects: z.array(projectSchema).max(MAX_PROJECTS),
-  work_experience: z.array(workExperienceSchema).max(MAX_WORK_EXPERIENCE),
-})
-
-type ProfileFormData = z.infer<typeof profileSchema>
 
 // ─── Orden de categorías ──────────────────────────────────────────────────────
 

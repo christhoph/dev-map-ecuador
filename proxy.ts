@@ -1,15 +1,7 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { clerkMiddleware } from '@clerk/nextjs/server'
 
-const isProtectedRoute = createRouteMatcher([
-  '/register(.*)',
-  '/api/ask(.*)',
-])
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect()
-  }
-})
+// La autorización se comprueba en cada recurso con auth(), no por ruta aquí
+export default clerkMiddleware()
 
 export const config = {
   matcher: [

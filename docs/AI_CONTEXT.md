@@ -46,7 +46,7 @@ Lee `STACK.md` para estructura de carpetas y variables de entorno.
 1. **Seguir siempre `CONVENTIONS.md`** — nomenclatura, estructura de componentes, alias de imports
 2. **Nunca hardcodear ciudades** — usar `CITIES_ECUADOR` de `lib/constants.ts`
 3. **Usar `@/` para todos los imports internos** — nunca rutas relativas
-4. **Clerk protege solo `/register` y `/api/ask`** — el resto es público
+4. **Solo `/register`, `/api/ask` y `saveProfile` requieren sesión** — cada uno la comprueba con `auth()`; el resto es público
 5. **Las API Routes usan `SUPABASE_SERVICE_ROLE_KEY`** para obtener contexto completo para la IA
 6. **Nunca exponer el email del usuario** en perfiles públicos
 7. **Avatar fallback obligatorio** — iniciales si no hay foto
@@ -154,7 +154,7 @@ Sigue las convenciones de /docs/CONVENTIONS.md
 
 ### Notas técnicas acumuladas
 
-- `proxy.ts` en lugar de `middleware.ts` — Next.js 16
+- `proxy.ts` en lugar de `middleware.ts` — Next.js 16. Solo ejecuta `clerkMiddleware()`: no protege rutas, la autorización va en cada recurso
 - `sonner` en lugar de shadcn toast — `import { toast } from 'sonner'`
 - `Button asChild` no funciona — usar `<Link className={cn(buttonVariants({variant}))} />`
 - `lucide-react`: usar `Link2` y `Globe` (no existen `Github` ni `Linkedin`)

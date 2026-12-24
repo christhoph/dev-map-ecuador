@@ -3,6 +3,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createServiceRoleClient } from '@/lib/supabase/server'
+import { profileSchema } from '@/lib/schemas/profile'
 import type { Availability } from '@/types'
 
 interface ProjectInput {
@@ -44,11 +45,21 @@ export interface SaveProfileResult {
   error?: string
 }
 
-export async function saveProfile(data: SaveProfileInput): Promise<SaveProfileResult> {
+// El input llega del cliente: se trata como no confiable hasta validarlo
+export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileResult> {
   const { userId } = await auth()
   if (!userId) {
     return { success: false, error: 'No autenticado' }
   }
+
+  const parsed = profileSchema.safeParse(input, {
+    // Mensaje para los errores sin texto propio (tipos inesperados)
+    error: () => 'Datos inválidos',
+  })
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+  }
+  const data = parsed.data
 
   const user = await currentUser()
   if (!user) {
@@ -78,7 +89,6 @@ export async function saveProfile(data: SaveProfileInput): Promise<SaveProfileRe
           github_url: data.github_url || null,
           linkedin_url: data.linkedin_url || null,
           portfolio_url: data.portfolio_url || null,
-          is_public: true,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'clerk_user_id' }

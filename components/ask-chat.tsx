@@ -6,6 +6,7 @@ import { SendHorizontal, Bot, User, Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { MAX_QUESTION_CHARS } from '@/lib/constants'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -260,6 +261,7 @@ export function AskChat() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Escribe tu pregunta..."
+            maxLength={MAX_QUESTION_CHARS}
             disabled={isLoading || isStreaming}
             className="flex-1 rounded-full border bg-muted/50 px-4 py-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           />
